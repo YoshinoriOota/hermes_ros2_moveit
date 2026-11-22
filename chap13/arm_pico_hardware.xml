@@ -1,0 +1,9 @@
+<library path="arm_pico_hardware">
+    <class name="arm_pico_hardware/PicoSystem"
+        type="arm_pico_hardware::PicoSystem"
+        base_class_type="hardware_interface::SystemInterface">
+        <description>
+            Pico 2 (micro-ROS) を制御するハードウェアコンポーネント
+        </description>
+    </class>
+</library>

@@ -1,0 +1,172 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://ros.org/wiki/xacro" name="my_arm">
+  <!-- 寸法はすべて m。例の値は3.2節の表に対応する -->
+  <xacro:property name="L_base" value="0.090"/>
+  <xacro:property name="L_base_offset_y" value="0.010"/>
+  <xacro:property name="L_turret" value="0.015"/>
+  <xacro:property name="L_upper" value="0.104"/>
+  <xacro:property name="L_fore" value="0.097"/>
+  <xacro:property name="L_wrist" value="0.055"/>
+  <xacro:property name="L_wrist_offset_x" value="-0.025"/>
+  <xacro:property name="L_wrist_offset_y" value="0.010"/>
+  <xacro:property name="L_finger" value="0.109"/>
+  <xacro:property name="joint_lim" value="1.57"/>
+  <xacro:property name="grip_lim" value="1.31"/>
+  <xacro:property name="finger_gap" value="0.004"/>
+
+  <xacro:property name="L_base_side" value="0.090"/>
+  <xacro:property name="L_base_wide" value="0.090"/>
+  <xacro:property name="L_link_side" value="0.025"/>
+  <xacro:property name="L_link_wide" value="0.055"/>
+  <xacro:property name="L_wrist_side" value="0.050"/>
+  <xacro:property name="L_wrist_wide" value="0.055"/>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 ${L_base/2}"/>
+      <geometry><box size="${L_base_side} ${L_base_wide} ${L_base}"/></geometry>
+      <material name="gray"><color rgba="0.35 0.35 0.35 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${L_base/2}"/>
+      <geometry><box size="${L_base_side} ${L_base_wide} ${L_base}"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="joint_1" type="revolute">
+    <parent link="base_link"/>
+    <child link="link_1"/>
+    <origin xyz="0 ${L_base_offset_y} ${L_base}" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-${joint_lim}" upper="${joint_lim}" velocity="1.5" effort="2.0"/>
+  </joint>
+
+  <link name="link_1">
+    <visual>
+      <origin xyz="0 0 ${L_turret/2}"/>
+      <geometry><box size="${L_link_side} ${L_link_wide} ${L_turret}"/></geometry>
+      <material name="blue"><color rgba="0.2 0.3 0.7 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${L_turret/2}"/>
+      <geometry><box size="${L_link_side} ${L_link_wide} ${L_turret}"/></geometry>
+    </collision>
+  </link>
+    <joint name="joint_2" type="revolute">
+    <parent link="link_1"/>
+    <child link="link_2"/>
+    <origin xyz="0 0 ${L_turret}" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-${joint_lim}" upper="${joint_lim}" velocity="1.0" effort="2.0"/>
+  </joint>
+
+  <link name="link_2">
+    <visual>
+      <origin xyz="0 0 ${L_upper/2}"/>
+      <geometry><box size="${L_link_side} ${L_link_wide} ${L_upper}"/></geometry>
+      <material name="blue2"><color rgba="0.3 0.4 0.8 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${L_upper/2}"/>
+      <geometry><box size="${L_link_side} ${L_link_wide} ${L_upper}"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="joint_3" type="revolute">
+    <parent link="link_2"/>
+    <child link="link_3"/>
+    <origin xyz="0 0 ${L_upper}" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-${joint_lim}" upper="${joint_lim}" velocity="1.0" effort="1.5"/>
+  </joint>
+
+  <link name="link_3">
+    <visual>
+      <origin xyz="0 0 ${L_fore/2}"/>
+      <geometry><box size="${L_link_side} ${L_link_wide} ${L_fore}"/></geometry>
+      <material name="cyan"><color rgba="0.3 0.6 0.8 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${L_fore/2}"/>
+      <geometry><box size="${L_link_side} ${L_link_wide} ${L_fore}"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="joint_4" type="revolute">
+    <parent link="link_3"/>
+    <child link="link_4"/>
+    <origin xyz="0 0 ${L_fore}" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-${joint_lim}" upper="${joint_lim}" velocity="1.5" effort="1.0"/>
+  </joint>
+
+  <link name="link_4">
+    <visual>
+      <origin xyz="${L_wrist_offset_x/2} 0 ${L_wrist/2}"/>
+      <geometry><box size="${L_wrist_side} ${L_wrist_wide} ${L_wrist}"/></geometry>
+      <material name="orange"><color rgba="0.9 0.5 0.2 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${L_wrist/2}"/>
+      <geometry><box size="${L_link_side} ${L_link_wide} ${L_wrist}"/></geometry>
+    </collision>
+  </link>
+  <joint name="joint_5" type="revolute">
+    <parent link="link_4"/>
+    <child link="link_5"/>
+    <origin xyz="${L_wrist_offset_x} ${L_wrist_offset_y} ${L_wrist}" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-${joint_lim}" upper="${joint_lim}" velocity="1.5" effort="1.0"/>
+  </joint>
+
+  <link name="link_5"/>
+
+  <joint name="gripper_joint" type="revolute">
+    <parent link="link_5"/>
+    <child link="gripper_left_link"/>
+    <origin xyz="0 ${finger_gap} 0" rpy="0 0 0"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="0" upper="${grip_lim}" velocity="1.5" effort="1.0"/>
+  </joint>
+
+  <link name="gripper_left_link">
+    <visual>
+      <origin xyz="0 0 ${L_finger/2}"/>
+      <geometry><box size="0.02 0.01 ${L_finger}"/></geometry>
+      <material name="black"><color rgba="0.1 0.1 0.1 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${L_finger/2}"/>
+      <geometry><box size="0.02 0.01 ${L_finger}"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="gripper_mirror_joint" type="revolute">
+    <parent link="link_5"/>
+    <child link="gripper_right_link"/>
+    <origin xyz="0 -${finger_gap} 0" rpy="0 0 0"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="-${grip_lim}" upper="0" velocity="1.5" effort="1.0"/>
+    <mimic joint="gripper_joint" multiplier="-1" offset="0"/>
+  </joint>
+
+  <link name="gripper_right_link">
+    <visual>
+      <origin xyz="0 0 ${L_finger/2}"/>
+      <geometry><box size="0.02 0.01 ${L_finger}"/></geometry>
+      <material name="black"><color rgba="0.1 0.1 0.1 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${L_finger/2}"/>
+      <geometry><box size="0.02 0.01 ${L_finger}"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="tool_tip_joint" type="fixed">
+    <parent link="link_5"/>
+    <child link="tool_tip"/>
+    <origin xyz="0 0 ${L_finger}" rpy="0 0 0"/>
+  </joint>
+
+  <link name="tool_tip"/>
+</robot>

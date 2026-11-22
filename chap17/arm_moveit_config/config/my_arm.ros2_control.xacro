@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+    <xacro:macro name="my_arm_ros2_control" params="name initial_positions_file">
+        <xacro:property name="initial_positions" value="${xacro.load_yaml(initial_positions_file)['initial_positions']}"/>
+
+        <ros2_control name="${name}" type="system">
+            <xacro:arg name="use_mock" default="true"/>         <!-- 追加 -->
+            <xacro:arg name="use_gazebo" default="false"/>      <!-- 17.4 -->
+            <hardware>
+              <xacro:if value="$(arg use_gazebo)">              <!-- 17.4 -->
+                <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+              </xacro:if>
+              <xacro:unless value="$(arg use_gazebo)">          <!-- 17.4 -->
+                <xacro:if value="$(arg use_mock)">              <!-- 追加 -->
+                  <plugin>mock_components/GenericSystem</plugin>
+                </xacro:if>                                     <!-- 追加 -->
+                <xacro:unless value="$(arg use_mock)">          <!-- 追加 -->
+                  <plugin>arm_pico_hardware/PicoSystem</plugin> <!-- 追加(第13章で使用) -->
+                </xacro:unless>                                 <!-- 追加 -->
+              </xacro:unless>
+            </hardware>
+            <joint name="joint_1">
+                <command_interface name="position"/>
+                <state_interface name="position">
+                  <param name="initial_value">${initial_positions['joint_1']}</param>
+                </state_interface>
+            </joint>
+            <joint name="joint_2">
+                <command_interface name="position"/>
+                <state_interface name="position">
+                  <param name="initial_value">${initial_positions['joint_2']}</param>
+                </state_interface>
+            </joint>
+            <joint name="joint_3">
+                <command_interface name="position"/>
+                <state_interface name="position">
+                  <param name="initial_value">${initial_positions['joint_3']}</param>
+                </state_interface>
+            </joint>
+            <joint name="joint_4">
+                <command_interface name="position"/>
+                <state_interface name="position">
+                  <param name="initial_value">${initial_positions['joint_4']}</param>
+                </state_interface>
+            </joint>
+            <joint name="joint_5">
+                <command_interface name="position"/>
+                <state_interface name="position">
+                  <param name="initial_value">${initial_positions['joint_5']}</param>
+                </state_interface>
+            </joint>
+            <joint name="gripper_joint">
+                <command_interface name="position"/>
+                <state_interface name="position">
+                  <param name="initial_value">${initial_positions['gripper_joint']}</param>
+                </state_interface>
+            </joint>
+
+        </ros2_control>
+
+        <xacro:if value="$(arg use_gazebo)">                   <!-- 17.4 -->
+          <gazebo>
+            <plugin filename="gz_ros2_control-system"
+                    name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+              <parameters>$(find arm_moveit_config)/config/ros2_controllers.yaml</parameters>
+            </plugin>
+          </gazebo>
+        </xacro:if>
+    </xacro:macro>
+</robot>

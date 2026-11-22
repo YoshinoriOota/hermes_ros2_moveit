@@ -1,0 +1,274 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://ros.org/wiki/xacro" name="my_arm">
+
+  <!-- ===== 実測値はすべてここに集約(単位:メートル) ===== -->
+  <!-- 机面 → J1(旋回)の高さ -->
+  <xacro:property name="L_base" value="0.090"/> 
+  <!-- J1の横ずれ -->
+  <xacro:property name="L_base_offset_y" value="0.010"/>
+  <!-- J1 → J2(肩) --> 
+  <xacro:property name="L_turret" value="0.015"/>
+  <!-- J2(肩) → J3(肘) --> 
+  <xacro:property name="L_upper" value="0.104"/>
+  <!-- J3(肘) → J4(手首ピッチ) --> 
+  <xacro:property name="L_fore" value="0.097"/> 
+  <!-- J4 → J5(手首ロール), J5=グリッパー爪の付け根 -->
+  <xacro:property name="L_wrist" value="0.055"/> 
+  <!-- 前腕中心線 → J5の横ずれ(X) -->
+  <xacro:property name="L_wrist_offset_x" value="-0.025"/> 
+  <!-- 前腕中心線 → J5軸の横ずれ(Y) -->
+  <xacro:property name="L_wrist_offset_y" value="0.010"/>  
+  <!-- 爪の付け根 → 爪先(1本) -->
+  <xacro:property name="L_finger" value="0.109"/>  
+  <!-- ±90°(内側に丸め)。J1・J2・J4・J5 -->
+  <xacro:property name="joint_lim" value="1.57"/>
+  <!-- 40°(絶対値。limitで符号を付ける) -->
+  <xacro:property name="joint3_lim_min" value="0.69"/> 
+  <!-- 140° -->
+  <xacro:property name="joint3_lim_max" value="2.44"/> 
+  <!-- 閉時の左右の爪の中心からの片側ずれ。要実測 -->
+  <xacro:property name="finger_gap"    value="0.004"/>     
+
+  <!-- 台の奥行き -->
+  <xacro:property name="L_base_side"  value="0.090"/> 
+  <!-- 台の幅 --> 
+  <xacro:property name="L_base_wide"  value="0.090"/>  
+  <!-- 腕の奥行き -->
+  <xacro:property name="L_link_side"  value="0.025"/>  
+  <!-- 腕の幅 -->
+  <xacro:property name="L_link_wide"  value="0.055"/>  
+  <!-- 手首の奥行き。J5軸の横ずれ(L_wrist_offset_x)まで届く幅 -->
+  <xacro:property name="L_wrist_side" value="0.050"/>  
+  <!-- 手首の幅 -->
+  <xacro:property name="L_wrist_wide" value="0.055"/>  
+
+
+  <!-- 測定した可動域を設定する -->
+  <xacro:property name="j1_lower" value="1.5708"/>
+  <xacro:property name="j1_upper" value="1.4630"/>
+  <xacro:property name="j2_lower" value="1.5708"/>
+  <xacro:property name="j2_upper" value="1.5708"/>
+  <xacro:property name="j3_lower" value="1.5708"/>
+  <xacro:property name="j3_upper" value="1.5708"/>
+  <xacro:property name="j4_lower" value="1.5708"/>
+  <xacro:property name="j4_upper" value="1.5708"/>
+  <xacro:property name="j5_lower" value="1.5708"/>
+  <xacro:property name="j5_upper" value="1.5622"/>
+  <xacro:property name="grip_lower" value="0.00"/>
+  <xacro:property name="grip_upper" value="1.2012"/>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 ${L_base/2}"/>
+      <geometry><box size="${L_base_side} ${L_base_wide} ${L_base}"/></geometry>
+      <material name="gray"><color rgba="0.35 0.35 0.35 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${L_base/2}"/>
+      <geometry><box size="${L_base_side} ${L_base_wide} ${L_base}"/></geometry>
+    </collision>
+  </link>
+
+  <!-- ===== J1:ベースヨー(z軸まわりの旋回) ===== -->
+  <joint name="joint_1" type="revolute">
+    <parent link="base_link"/>
+    <child  link="link_1"/>
+    <origin xyz="0 ${L_base_offset_y} ${L_base}" rpy="0 0 0"/>  <!-- 軸の場所 -->
+    <axis xyz="0 0 1"/>   <!-- z軸まわりに回る -->
+    <limit lower="-${j1_lower}" upper="${j1_upper}"
+           velocity="1.5" effort="2.0"/>
+  </joint>
+
+  <link name="link_1"> <!-- 旋回台(ターレット):z方向に L_turret -->
+    <visual>
+      <origin xyz="0 0 ${L_turret/2}"/>
+      <geometry>
+        <box size="${L_link_side} ${L_link_wide} ${L_turret}"/>
+      </geometry>
+      <material name="blue">
+        <color rgba="0.2 0.3 0.7 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${L_turret/2}"/>
+      <geometry>
+        <box size="${L_link_side} ${L_link_wide} ${L_turret}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ===== J2:肩ピッチ(y軸まわりの前後倒し) ===== -->
+  <joint name="joint_2" type="revolute">
+    <parent link="link_1"/>
+    <child  link="link_2"/>
+    <origin xyz="0 0 ${L_turret}" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>                          <!-- y軸まわりに回る -->
+    <limit lower="-${j2_lower}" upper="${j2_upper}"
+           velocity="1.0" effort="2.0"/>
+  </joint>
+
+  <!-- 上腕。断面は実測で 奥行き25mm x 横幅55mm。
+       奥行き(x)は腕が倒れる向きの厚みで、この値が J3 の曲げられる範囲を決める -->
+  <link name="link_2">
+    <visual>
+      <origin xyz="0 0 ${L_upper/2}"/>
+      <geometry>
+        <box size="${L_link_side} ${L_link_wide} ${L_upper}"/>
+      </geometry>
+      <material name="blue2">
+        <color rgba="0.3 0.4 0.8 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${L_upper/2}"/>
+      <geometry>
+        <box size="${L_link_side} ${L_link_wide} ${L_upper}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ===== J3:肘ピッチ(y軸まわりの曲げ伸ばし。J2のコピーだが可動域だけが異なる) ===== -->
+  <joint name="joint_3" type="revolute">
+    <parent link="link_2"/>
+    <child  link="link_3"/>
+    <origin xyz="0 0 ${L_upper}" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-${j3_lower}" upper="${j3_upper}"
+           velocity="1.0" effort="1.5"/>
+  </joint>
+
+  <link name="link_3">   <!-- 前腕 -->
+    <visual>
+      <origin xyz="0 0 ${L_fore/2}"/>
+      <geometry>
+        <box size="${L_link_side} ${L_link_wide} ${L_fore}"/>
+      </geometry>
+      <material name="cyan"><color rgba="0.3 0.6 0.8 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${L_fore/2}"/>
+      <geometry><box size="${L_link_side} ${L_link_wide} ${L_fore}"/></geometry>
+    </collision>
+  </link>
+
+  <!-- ===== J4:手首ピッチ(y軸まわり。グリッパーの上下向きを決める。J2のコピー) ===== -->
+  <joint name="joint_4" type="revolute">
+    <parent link="link_3"/>
+    <child  link="link_4"/>
+    <origin xyz="0 0 ${L_fore}" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-${j4_lower}" upper="${j4_upper}"
+           velocity="1.5" effort="1.0"/>
+  </joint>
+
+  <link name="link_4">   <!-- 手首(J4軸 → J5軸)。奥行き50mmの端が J5 軸の位置にあたる -->
+    <visual>
+      <origin xyz="${L_wrist_offset_x/2} 0 ${L_wrist/2}"/>
+      <geometry>
+        <box size="${L_wrist_side} ${L_wrist_wide} ${L_wrist}"/> 
+      </geometry>
+      <material name="orange">
+        <color rgba="0.9 0.5 0.2 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${L_wrist/2}"/>
+      <geometry>
+        <box size="${L_link_side} ${L_link_wide} ${L_wrist}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ===== J5:手首ヨー(z軸まわりのひねり) =====
+       横ずれ(L_wrist_offset_x, y)はこの joint_5 の origin に書く。
+       xyz="${L_wrist_offset_x} ${L_wrist_offset_y} ${L_wrist}" で、
+       「前腕の先から x/y にずれた場所に、z の高さ L_wrist で関節が在る」の意 -->
+  <joint name="joint_5" type="revolute">
+    <parent link="link_4"/>
+    <child  link="link_5"/>
+    <origin xyz="${L_wrist_offset_x} ${L_wrist_offset_y} ${L_wrist}" 
+            rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-${j5_lower}" upper="${j5_upper}"
+           velocity="1.5" effort="1.0"/>
+  </joint>
+
+  <!-- 手首ロールの座標系。J5軸から上の実体は爪(gripper_left/right_link)が持つので、
+       このリンクには visual も collision も置かない -->
+  <link name="link_5"/>
+
+  <!-- ===== グリッパー:1モータ駆動・ハサミ型2爪。=====
+       左爪(gripper_joint)を実際に駆動し、右爪(gripper_mirror_joint)は
+       mimicタグで multiplier=-1 連動させる「見た目だけの関節」。
+       爪は x 軸まわりに回転して y 方向へ開閉する(axis="-1 0 0" は
+       「数値を上げる=開く」向きに合わせるため。実機と逆なら符号を反転)。
+       可動域は 0.0〜1.20 rad（約69°）。
+       爪の付け根は J5 軸そのものなので、origin の z は 0(link_5 の原点)。
+       link_4 の上面がちょうど J5 軸なので、爪は手首の箱の上端から生える。 -->
+  <joint name="gripper_joint" type="revolute">
+    <parent link="link_5"/>
+    <child  link="gripper_left_link"/>
+    <origin xyz="0 ${finger_gap} 0" rpy="0 0 0"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="-${grip_lower}" upper="${grip_upper}"
+           velocity="1.5" effort="1.0"/>
+  </joint>
+
+  <link name="gripper_left_link">   <!-- 左爪(実際に駆動される側) -->
+    <visual>
+      <origin xyz="0 0 ${L_finger/2}"/>
+      <geometry>
+      　　<box size="0.02 0.01 ${L_finger}"/>
+      </geometry>
+      <material name="black">
+      　　<color rgba="0.1 0.1 0.1 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${L_finger/2}"/>
+      <geometry>
+      　　<box size="0.02 0.01 ${L_finger}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="gripper_mirror_joint" type="revolute">
+    <parent link="link_5"/>
+    <child  link="gripper_right_link"/>
+    <origin xyz="0 -${finger_gap} 0" rpy="0 0 0"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="-${grip_upper}" upper="0" velocity="1.5" effort="1.0"/>
+    <mimic joint="gripper_joint" multiplier="-1" offset="0"/>
+  </joint>
+
+  <link name="gripper_right_link">   <!-- 右爪(左爪と逆向きに連動する側) -->
+    <visual>
+      <origin xyz="0 0 ${L_finger/2}"/>
+      <geometry>
+      　　<box size="0.02 0.01 ${L_finger}"/>
+      </geometry>
+      <material name="black">
+      　　<color rgba="0.1 0.1 0.1 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${L_finger/2}"/>
+      <geometry>
+      　　<box size="0.02 0.01 ${L_finger}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ===== 爪先(Tip Link) =====
+       位置は link_5 の原点から z 方向に L_finger。
+       爪は開閉で y 方向に開くが、閉じたときの把持中心は軸上にあるので、
+       ここが把持点になる -->
+  <joint name="tool_tip_joint" type="fixed">
+    <parent link="link_5"/>
+    <child  link="tool_tip"/>
+    <origin xyz="0 0 ${L_finger}" rpy="0 0 0"/>
+  </joint>
+
+  <link name="tool_tip"/>
+
+</robot>
